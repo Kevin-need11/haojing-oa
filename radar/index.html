@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>好厝找屋雷達 — 判斷機制</title>
+<style>
+  :root{ --ink:#1b2430; --sub:#5a6676; --line:#e6e9ee; --accent:#0d9488; --accent2:#0f766e;
+         --side:#18212e; --sidetxt:#c6cedb; --sidedim:#8793a5; --code:#0f1722; --chip:#eef4f3; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{ font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+        color:var(--ink); background:#fbfcfd; line-height:1.75; font-size:16px; }
+  a{ color:var(--accent2); text-decoration:none; }
+  .wrap{ display:flex; max-width:1180px; margin:0 auto; }
+
+  /* sidebar index */
+  nav.side{ width:290px; flex:0 0 290px; background:var(--side); color:var(--sidetxt);
+        height:100vh; position:sticky; top:0; overflow-y:auto; padding:30px 22px 40px; }
+  nav.side .brand{ font-size:21px; font-weight:800; color:#fff; letter-spacing:.3px; }
+  nav.side .brand small{ display:block; font-size:12.5px; color:var(--sidedim); font-weight:400;
+        margin-top:6px; letter-spacing:.3px; }
+  nav.side .ix{ margin-top:22px; }
+  nav.side .ix .lbl{ font-size:11.5px; color:var(--sidedim); letter-spacing:1.5px; margin:0 0 10px 6px; }
+  nav.side a.item{ display:block; color:var(--sidetxt); font-size:14.5px; padding:7px 12px;
+        border-radius:7px; border-left:2px solid transparent; }
+  nav.side a.item:hover{ background:rgba(255,255,255,.06); color:#fff; }
+  nav.side a.item.on{ background:rgba(13,148,136,.16); color:#fff; border-left-color:var(--accent); }
+  nav.side a.item b{ color:var(--accent); font-weight:700; margin-right:7px; }
+
+  /* content */
+  main{ flex:1; min-width:0; padding:46px 54px 90px; background:#fff; }
+  .lede{ background:linear-gradient(180deg,#f0faf8,#ffffff); border:1px solid #d6ece8;
+        border-radius:12px; padding:20px 24px; color:#33424f; font-size:15.5px; margin-bottom:34px; }
+  h1{ font-size:33px; letter-spacing:.3px; margin-bottom:8px; }
+  h1 .v{ font-size:16px; color:#fff; background:var(--accent); padding:2px 10px; border-radius:20px;
+        vertical-align:middle; margin-left:10px; }
+  .meta{ color:var(--sub); font-size:13.5px; margin-bottom:30px; }
+  section{ padding-top:16px; margin-bottom:40px; border-top:1px solid var(--line); }
+  section:first-of-type{ border-top:none; }
+  h2{ font-size:23px; margin:14px 0 14px; color:var(--accent2); }
+  h2 b{ color:var(--accent); margin-right:8px; }
+  h3{ font-size:17px; margin:20px 0 8px; }
+  p{ margin:10px 0; }
+  ul,ol{ margin:10px 0 10px 22px; }
+  li{ margin:5px 0; }
+  strong{ color:#0b3b36; }
+  blockquote{ border-left:3px solid var(--accent); background:#f5faf9; padding:12px 18px;
+        border-radius:0 8px 8px 0; color:#3a4753; margin:14px 0; font-size:15px; }
+  code{ background:#eef2f1; padding:1px 6px; border-radius:5px; font-size:14px;
+        font-family:"SFMono-Regular",Consolas,monospace; color:#0b3b36; }
+  pre{ background:var(--code); color:#d7e3ea; padding:16px 18px; border-radius:10px;
+        overflow-x:auto; font-size:13.5px; line-height:1.6; margin:14px 0;
+        font-family:"SFMono-Regular",Consolas,monospace; }
+  table{ border-collapse:collapse; width:100%; margin:14px 0; font-size:14.5px; }
+  th,td{ border:1px solid var(--line); padding:9px 12px; text-align:left; vertical-align:top; }
+  th{ background:#f1f5f4; color:#143b36; font-weight:700; }
+  tr:nth-child(even) td{ background:#fafcfb; }
+  .chip{ display:inline-block; background:var(--chip); color:#0b3b36; border-radius:12px;
+        padding:1px 9px; font-size:13px; margin:2px 3px 2px 0; }
+  .foot{ margin-top:50px; padding-top:18px; border-top:1px solid var(--line);
+        color:var(--sub); font-size:13px; }
+  @media(max-width:860px){
+    nav.side{ position:static; width:100%; height:auto; flex-basis:auto; }
+    .wrap{ flex-direction:column; } main{ padding:30px 22px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="side" id="side">
+    <div class="brand">好厝找屋雷達<small>判斷機制 · 可複製規格書 v1</small></div>
+    <div class="ix">
+      <div class="lbl">INDEX ｜ 目錄</div>
+      <a class="item" href="#s1"><b>1</b>這套雷達在解什麼</a>
+      <a class="item" href="#s2"><b>2</b>整體流程（五階段）</a>
+      <a class="item" href="#s3"><b>3</b>階段一｜資料來源與抓取</a>
+      <a class="item" href="#s4"><b>4</b>階段二｜硬篩選（一票否決）</a>
+      <a class="item" href="#s5"><b>5</b>階段三｜投報試算（回本=核心）</a>
+      <a class="item" href="#s6"><b>6</b>階段四｜真衛數：翻詳情頁</a>
+      <a class="item" href="#s7"><b>7</b>階段五｜三級計分與分級</a>
+      <a class="item" href="#s8"><b>8</b>宿舍型潛力（大坪數玩法）</a>
+      <a class="item" href="#s9"><b>9</b>增量推播：只報新的/降價</a>
+      <a class="item" href="#s10"><b>10</b>可調參數一覽</a>
+      <a class="item" href="#s11"><b>11</b>要你的 Claude 做一套</a>
+      <a class="item" href="#s12"><b>12</b>踩過的坑</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1>好厝找屋雷達 <span class="v">v1</span></h1>
+    <div class="meta">判斷機制介紹 · 2026-12-05 · 作者：好厝阿凱</div>
+    <div class="lede">
+      一套「每天自動掃租屋網站 → 幫你挑出值得當二房東轉租的物件 → 分三級推到群組」的雷達。
+      本文把它的<strong>判斷機制</strong>整套攤開，讓你（或你的 Claude）照著做一個一樣的。可直接換成你自己的城市 / 價位 / 玩法。
+    </div>
+
+    <section id="s1">
+      <h2><b>1</b>這套雷達在解什麼問題</h2>
+      <p><strong>商業模式＝二房東（轉租）</strong>：向房東整戶承租（付「大租金」），自己裝修、隔間、分租出去（收「末端租金」），賺中間價差，用價差把裝修成本攤提回來。</p>
+      <p>所以每一個物件，雷達要回答的其實是同一題：</p>
+      <blockquote>「這間租下來、整理好分租出去，<strong>幾個月回本</strong>？值不值得追？」</blockquote>
+      <p>人工一間一間算很慢，物件又每天在上架、降價。雷達就是把「找 → 篩 → 算 → 排序 → 通知」整條自動化，每天固定吐一份<strong>已分好三級、只醒目推第一級</strong>的清單，你只看頂級那幾筆就好。</p>
+      <p>兩條產品線：</p>
+      <ul>
+        <li><strong>A 線＝套房 / 整戶不隔</strong>：電梯大樓的套房或兩房，租下來直接再轉租（不動格局）。</li>
+        <li><strong>B 線＝整層分隔</strong>：捷運近的 2~6 房整層，隔成套房／雅房分租，末端＝各房租金加總。回本空間最大，是雷達重點。</li>
+      </ul>
+    </section>
+
+    <section id="s2">
+      <h2><b>2</b>整體流程（五個階段）</h2>
+<pre>[每天排程 03:00]
+   │
+   ├─(1) 抓取：browse 跑 4 個租屋網站 ×(套房線/整層線)×(台北/新北) → 存 JSON
+   │
+   ├─(2) 硬篩選 filter_ok：社宅/限性別/離捷運遠/頂加/公寓5樓… 一票否決
+   │
+   ├─(3) 投報試算：末端租金 − 大租金 − 雜費 = 月價差；裝修款 ÷ 月價差 = 回本月數
+   │
+   ├─(4) 真衛數：清單頁沒寫幾衛的 → 翻詳情頁補（衛數決定能隔幾間套房）
+   │
+   ├─(5) 三級計分 grade：地點/回本/坪數/衛數/電梯/宿舍潛力 加總 → 🥇🥈🥉
+   │
+   └─ 比對「巡邏表」只留新上架 / 降價的 → 發到群組 + 寫進「精選」試算表</pre>
+      <p>關鍵設計觀念：<strong>把「硬條件」「算錢」「排序」三件事分三層，各自是純函式、可離線單測。</strong> 抓取（會壞、會被擋）跟判斷（邏輯）徹底分離。</p>
+    </section>
+
+    <section id="s3">
+      <h2><b>3</b>階段一｜資料來源與抓取</h2>
+      <ul>
+        <li><strong>來源（4 個平台）</strong>：591、永慶、信義、樂屋。多來源互補——同物件某站沒上別站有；某站被擋還有別站。</li>
+        <li><strong>抓取方式</strong>：591／永慶可無頭（純 HTTP）翻詳情頁；信義／樂屋清單頁要<strong>真瀏覽器（headed）</strong>才渲染卡片。抓取交給瀏覽器自動化腳本存成 JSON，判斷程式只讀 JSON。</li>
+        <li><strong>地理範圍</strong>：台北「全區」+ 新北「指定 5 區」（中和／永和／板橋／新店／三重）。可自訂。明確<strong>排除</strong>特定區（好厝排北投）。</li>
+        <li><strong>多排序補抓</strong>：同區用「租金低到高」「坪數大到小」各抓一輪，避免只抓第一頁漏掉便宜/大的。</li>
+        <li><strong>跨源去重</strong>：同物件跨站重複 → 用 <code>(城市,區,種類,租金,坪數)</code> 當 key 合併，優先留「已翻詳情頁 &gt; 591 &gt; 信義 &gt; 永慶 &gt; 樂屋」。</li>
+      </ul>
+      <blockquote>⚠️ <strong>抓到 0 筆要主動告警</strong>。headed 那段最容易整段靜默掛掉 → 物件被漏掉卻沒人發現。雷達偵測到某來源今天 0 筆，會自己發一行提醒。</blockquote>
+    </section>
+
+    <section id="s4">
+      <h2><b>4</b>階段二｜硬篩選（一票否決）</h2>
+      <p>通過才進入算錢。任一條中了就淘汰（<code>filter_ok</code> 回 <code>(False, 原因)</code>）：</p>
+      <table>
+        <tr><th>淘汰條件</th><th>為什麼</th></tr>
+        <tr><td>社宅／社會住宅／可租補／青年住宅</td><td>轉租模式不能碰（有身分/入籍限制）</td></tr>
+        <tr><td>限性別（限男/限女）</td><td>不符分租客群彈性</td></tr>
+        <tr><td>特定房東/屋管公司（好厝排「兆基」等社宅業者）</td><td>轉租模式不能用</td></tr>
+        <tr><td>離捷運步行 &gt; 800 公尺（≈10 分，80 公尺/分）</td><td>地點王道，太遠分租難租</td></tr>
+        <tr><td>頂樓加蓋（頂加）</td><td>一律不要（法規/品質風險）</td></tr>
+        <tr><td>公寓、無電梯、5 樓以上</td><td>沒人要爬，分租難</td></tr>
+      </table>
+      <p>特例：<strong>「開放式格局」雖掛整層，會改判成套房計算</strong>（開放式＝大套房，不走隔間回本）。</p>
+      <blockquote>清單頁常缺「所在樓層／有無電梯／步行公尺」。缺的來源靠平台「近捷運」tag 粗篩，不因缺公尺就硬淘汰——寧可留著進下一層算，別誤殺。</blockquote>
+    </section>
+
+    <section id="s5">
+      <h2><b>5</b>階段三｜投報試算（回本月數 = 核心）</h2>
+      <p><strong>這是整套雷達的心臟。三條公式：</strong></p>
+<pre>末端租金  = 隔好之後、每個房間租金的加總（見下方「隔幾間」規則）
+月價差    = 末端租金 − 大租金（房東開價） − 雜費(每月固定 2,000)
+回本月數  = 裝修基礎款(預設 500,000) ÷ 月價差</pre>
+      <p>判定：月價差 ≤ 0 → <strong>不成案</strong>（每月在虧）；回本月數 &gt; 600（&gt;50 年）→ 視為不成案（治「回本 250,000 月」房東開天價的顯示 bug）；其餘才有回本月數，越小越好。</p>
+      <p><strong>每間房的末端租金（可自訂價目表）</strong>，好厝用的是：</p>
+      <table>
+        <tr><th></th><th>台北</th><th>新北</th></tr>
+        <tr><td>套房（獨立衛浴）</td><td>20,000</td><td>16,000</td></tr>
+        <tr><td>雅房（有窗、共用衛）</td><td>14,000</td><td>11,500</td></tr>
+        <tr><td>暗房（無對外窗）</td><td>11,000</td><td>9,000</td></tr>
+      </table>
+      <p><strong>「一間整層能隔成幾間」的規則（<code>estimate_add</code>）——這裡最容易高估、要保守：</strong></p>
+      <ol>
+        <li><strong>物理上限</strong>＝坪數 ÷ 3.5（最小房約 2.5×3.5 公尺 ≈ 3.5 坪）。</li>
+        <li><strong>套房數 ≤ 衛數 − 1</strong>：每間套房要有獨立衛浴，且要留 1 間當雅房共用公廁。超出的套房自動降級成雅房。← <strong>所以「真衛數」是算錢的關鍵變數。</strong></li>
+        <li><strong>要新建衛浴的成本</strong>：想做的套房數超過現有衛數，每多 1 間套房 +150,000 進裝修款。</li>
+        <li>ROI 一律用「保守」加房數算，樂觀值只附參考；實際能隔幾間由人看詳情頁照片確認格局。</li>
+      </ol>
+      <blockquote>直覺記法：<strong>衛浴決定套房數、套房決定末端、末端決定回本。</strong> 所以雷達花很大力氣補「真衛數」。</blockquote>
+    </section>
+
+    <section id="s6">
+      <h2><b>6</b>階段四｜真衛數：翻詳情頁補資料</h2>
+      <p>清單頁常不寫「X 房 X 衛」。沒衛數只能粗估（容易算錯回本、誤推）。所以對「整層、清單沒衛數」的物件會<strong>翻詳情頁補真衛數</strong>：</p>
+      <ul>
+        <li>591／永慶：用 browse 翻。</li>
+        <li>信義：清單頁要 headed，但<strong>詳情頁可無頭抓</strong>，裡面有結構化欄位（格局/坪/租金）可解析。</li>
+        <li>補到的真衛數 append 進 log 檔，<strong>第二輪推播才用真衛數正確算回本</strong>。</li>
+        <li>設每輪翻頁上限（如 30 筆）+ 禮貌間隔（1.5 秒），避免被封。</li>
+        <li>翻到「格局欄位整個消失」才當「網站可能改版」告警；欄位在只是開放式沒房數＝良性，不告警（治連三天假警報）。</li>
+      </ul>
+      <blockquote>設計精神：<strong>沒有真衛數之前，寧可「只進表、先不推」，也不要用假衛數推一個錯的回本給人。</strong></blockquote>
+    </section>
+
+    <section id="s7">
+      <h2><b>7</b>階段五｜三級計分與分級</h2>
+      <p>有了回本月數 + 物件屬性，用一張<strong>加分表</strong>算總分，再決定級別。核心哲學是 <strong>「地點王道」：近捷運可幾乎單項就衝頂級，回本不設硬煞車</strong>（回收慢可靠宿舍/短租補）。</p>
+      <h3>加分項（<code>grade</code>）</h3>
+      <table>
+        <tr><th>項目</th><th>加分</th></tr>
+        <tr><td>捷運步行 ≤ 3 分</td><td>+5</td></tr>
+        <tr><td>捷運 ≤ 5 分</td><td>+3</td></tr>
+        <tr><td>捷運 ≤ 10 分</td><td>+1</td></tr>
+        <tr><td>回本 ≤ 12 月</td><td>+2</td></tr>
+        <tr><td>回本 ≤ 18 月</td><td>+1</td></tr>
+        <tr><td>坪數 ≥ 55（限捷運 ≤ 10 分）</td><td>+3</td></tr>
+        <tr><td>坪數 ≥ 40（限捷運 ≤ 10 分）</td><td>+2</td></tr>
+        <tr><td>衛浴 ≥ 2 間</td><td>+2</td></tr>
+        <tr><td>宿舍型潛力（捷運 ≤ 5 分、&gt;30 坪、≥2 衛）</td><td>+3</td></tr>
+        <tr><td>有電梯</td><td>+2</td></tr>
+      </table>
+      <h3>分級門檻</h3>
+      <ul>
+        <li>🥇 <strong>第一級·頂級</strong>＝總分 ≥ 4（近站/大間可單項衝頂）</li>
+        <li>🥈 <strong>第二級·還可以</strong>＝回本 ≤ 30 月</li>
+        <li>🥉 <strong>第三級·可撈</strong>＝回本 ≤ 48 月</li>
+        <li>大坪數（≥40 坪）即使回本差，仍憑潛力進第三級、留在表裡</li>
+      </ul>
+      <p><strong>虧本防線（重要）</strong>：末端 ≤ 大租金（算不出正回本＝每月在虧），且宿舍玩法也救不起來 → <strong>不進級</strong>（只進表、不推）。不讓「近站高分」把每月在虧的物件硬拉成頂級。但「有正回本、只是回收慢」仍照地點王道進級——回收慢 ≠ 每月虧。</p>
+      <p><strong>聚焦區放寬</strong>：好厝對特別想吃的區（中永和頂溪／永安市場站）放寬門檻（回本上限 48→60、二級 30→40、三級 48→60）。非聚焦區完全不受影響。你可把這設成自己的「主攻區」。</p>
+    </section>
+
+    <section id="s8">
+      <h2><b>8</b>宿舍型潛力（大坪數的加分玩法）</h2>
+      <p>大坪數整層除了隔套房，還有「高密度床位（宿舍/員工宿舍/短租）」玩法，末端更高：</p>
+<pre>床位數  ≈ 坪數 ÷ 3.3（每人約 3.3 坪，每房 4~6 人）
+宿舍末端 = 床位數 × 每床租金（好厝：台北 8,000 / 新北 6,000 一床）
+必要條件：坪數 &gt; 30 且 衛浴 ≥ 2</pre>
+      <p>例：50 坪 → 約 15 床 × 8,000 = 120,000 末端。實際以現場為準，雷達只標「潛力末端」供判斷。</p>
+    </section>
+
+    <section id="s9">
+      <h2><b>9</b>增量推播：只報新的 / 降價的</h2>
+      <p>雷達每天跑，但<strong>不會每天把同一批物件洗版</strong>：</p>
+      <ul>
+        <li>維護一張「巡邏表」記所有看過的物件（URL + 當時租金）。</li>
+        <li>每天比對：<strong>只推「新上架」或「租金比上次低（降價）」的</strong>。</li>
+        <li>推播時<strong>只醒目推第一級</strong>，其餘寫進「精選」分頁（每天覆蓋，第一列就是當天最優）。</li>
+        <li>套房不逐筆洗版，只推最便宜前 5 筆 + 一行摘要。</li>
+        <li>整個清單同步一份到營運台的「找屋」看板格。</li>
+      </ul>
+      <p>輸出長這樣（發到群組）：</p>
+<pre>🏠 好厝找屋雷達·2026-12-05（每日自動）台北全區+新北5區·分三級·只醒目推第一級
+
+🥇 第一級·頂級（2 筆）：
+・捷運3分｜45,000元｜台北大安區 4房2衛整層 42坪｜末端96,000 回本11月（真衛數2）
+  https://rent.591.com.tw/xxxxx
+
+🥈 第二級·還可以（3 筆）： …
+
+（另 8 筆邊際整層已進表、不洗版）</pre>
+    </section>
+
+    <section id="s10">
+      <h2><b>10</b>全部可調參數一覽（照抄即可改）</h2>
+      <table>
+        <tr><th>參數</th><th>好厝的值</th><th>意義</th></tr>
+        <tr><td>WALK_MAX_M</td><td>800 公尺</td><td>捷運步行門檻（≈10 分）</td></tr>
+        <tr><td>MISC</td><td>2,000 /月</td><td>每月雜費</td></tr>
+        <tr><td>RENO</td><td>500,000</td><td>裝修基礎款（回本分子）</td></tr>
+        <tr><td>SUITE_BATH_COST</td><td>150,000</td><td>多做 1 套房要建衛浴的成本</td></tr>
+        <tr><td>末端租金表</td><td>見階段五</td><td>各房型滿租月租</td></tr>
+        <tr><td>PAYBACK_CAP</td><td>48 月</td><td>進分級的回本上限</td></tr>
+        <tr><td>FIRST_TIER</td><td>4 分</td><td>頂級門檻</td></tr>
+        <tr><td>二級 / 三級</td><td>回本 ≤30 / ≤48 月</td><td>分級門檻</td></tr>
+        <tr><td>BIG_PING / HUGE_PING</td><td>40 / 55 坪</td><td>大間 / 超大間</td></tr>
+        <tr><td>DORM_MIN_PING / BATHS</td><td>30 坪 / 2 衛</td><td>宿舍型必要條件</td></tr>
+        <tr><td>BED_RENT</td><td>台北 8,000 / 新北 6,000</td><td>每床租金</td></tr>
+        <tr><td>PING_PER_BED</td><td>3.3 坪/人</td><td>床位密度</td></tr>
+        <tr><td>聚焦區門檻</td><td>48→60 / 30→40 / 48→60</td><td>主攻區放寬</td></tr>
+      </table>
+      <blockquote><strong>換市場就改這張表</strong>。例如你在台中，就把末端租金表、捷運門檻（或改成「公車/生活圈」）、裝修款換成當地數字即可，判斷骨架不動。</blockquote>
+    </section>
+
+    <section id="s11">
+      <h2><b>11</b>要你的 Claude 幫你做一套：實作指引</h2>
+      <p>把這份文件丟給你的 Claude，請它照以下骨架做。建議拆成<strong>三個純函式模組 + 一個主控</strong>，各自可離線單測：</p>
+      <ol>
+        <li><strong>抓取層（會壞的那層）</strong>：用瀏覽器自動化去租屋網站，把每筆物件存成統一 JSON：<code>{href,城市,區,種類,租金,坪數,房數,衛數,捷運站,步行公尺,電梯,tags,詳情頁文字}</code>。各平台欄位不同 → 寫一個「正規化」函式對齊 schema。</li>
+        <li><strong>篩選模組 <code>filter_ok(物件)</code></strong>：回 <code>(通過?, 原因)</code>。把第 4 節那張表變成一串 if。純函式、寫單元測試。</li>
+        <li><strong>投報模組 <code>roi(物件)</code></strong>：實作第 5 節三條公式 + 「隔幾間」規則。<strong>重點是保守估</strong>（物理上限、套房≤衛−1、新建衛浴加成本）。回 <code>{末端,月價差,回本月數,成不成案}</code>。</li>
+        <li><strong>計分模組 <code>grade(物件)</code></strong>：實作第 7 節加分表 + 分級門檻 + 虧本防線。把「你的偏好」參數化。</li>
+        <li><strong>主控 <code>main()</code></strong>：抓取 → 逐筆 filter_ok → roi →（缺衛數的翻詳情頁補）→ grade → 跟巡邏表比對只留新/降價 → 發通知 + 寫試算表。</li>
+        <li><strong>自動化</strong>：設每日排程；用一個試算表當「巡邏表 + 精選名單」儲存。</li>
+      </ol>
+      <h3>給 Claude 的一句話需求範本</h3>
+      <blockquote>「幫我做一個『找屋雷達』：每天自動掃〔你的租屋網站〕〔你的城市/區〕的租屋物件，用二房東轉租模型算每間的『回本月數』（末端租金−大租金−雜費＝月價差；裝修款÷月價差＝回本），先用硬條件篩掉〔社宅/離捷運遠/頂加/公寓5樓…〕，再用一張加分表（地點/回本/坪數/衛數/電梯）分成三級，只把第一級推到我的群組，並維護一張巡邏表只報新上架或降價的。參數（末端租金表、裝修款、捷運門檻、分級門檻）都抽出來讓我改。先把篩選/投報/計分三個純函式寫出來並附離線測試。」</blockquote>
+    </section>
+
+    <section id="s12">
+      <h2><b>12</b>踩過的坑（別重蹈）</h2>
+      <ul>
+        <li><strong>抓取跟判斷一定要分離</strong>：抓取會被擋、會改版、會 0 筆；判斷是穩定邏輯。分層後抓取壞了不影響判斷，且判斷可離線測。</li>
+        <li><strong>沒真衛數別推</strong>：衛數決定套房數、套房決定末端、末端決定回本。假衛數算 = 推錯的物件。寧可「只進表、先不推」。</li>
+        <li><strong>要保守估能隔幾間</strong>：高估房數 = 高估末端 = 把爛案算成好案。物理上限、套房≤衛−1、新建衛浴加成本，三道都要。</li>
+        <li><strong>虧本的直接擋</strong>：末端 ≤ 大租＝每月在虧，別讓「近站高分」拉成頂級。「回收慢」可留，「每月虧」不行。</li>
+        <li><strong>只推增量</strong>：每天全量洗版沒人看。比對巡邏表只報新/降價。</li>
+        <li><strong>壞了要出聲</strong>：抓 0 筆、來源疑似改版 → 主動發一行告警，別靜默漏物件。</li>
+        <li><strong>假警報要收斂</strong>：「疑似改版」要分清「欄位消失（真改版）」vs「開放式沒房數（良性）」，否則天天誤報會被無視。</li>
+      </ul>
+    </section>
+
+    <div class="foot">
+      本文描述好厝實際在跑的雷達判斷機制（已抽象成可複製規格）。程式細節、各平台抓取腳本屬好厝內部實作；本文提供的是「照這個邏輯你也能做一套」的規格書。<br>
+      © 2026 好厝安居 · 建議用瀏覽器開啟閱讀最順。
+    </div>
+  </main>
+</div>
+
+<script>
+  // scroll-spy：高亮目前章節
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.side a.item'));
+  var secs  = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function onScroll(){
+    var y = window.scrollY + 120, idx = 0;
+    for (var i=0;i<secs.length;i++){ if (secs[i] && secs[i].offsetTop <= y) idx = i; }
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+  }
+  document.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('load', onScroll);
+</script>
+</body>
+</html>

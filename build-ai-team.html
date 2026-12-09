@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打造你自己的 AI 員工團隊｜建構指南</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#2a2f36;--mut:#6b7681;--line:#e6e9ee;--acc:#3a7a68;--acc2:#5a46a0;}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75}
+header{background:linear-gradient(135deg,#2e4a42,#3a7a68);color:#fff;padding:44px 22px}
+header h1{margin:0 0 8px;font-size:27px;line-height:1.3}
+header p{margin:4px 0;opacity:.93;font-size:14px}
+.wrap{max-width:860px;margin:0 auto;padding:22px}
+.lead{font-size:15px;color:var(--mut);margin:16px 0 26px}
+h2{margin:34px 0 10px;font-size:21px;border-left:5px solid var(--acc);padding-left:12px}
+h3{margin:20px 0 6px;font-size:16px;color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.el{display:flex;gap:12px;align-items:flex-start;margin:12px 0}
+.num{flex:0 0 32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.el b{font-size:15px}
+.el p{margin:3px 0 0;color:var(--mut);font-size:13.5px}
+pre{white-space:pre-wrap;word-break:break-word;background:#f4f6f8;border:1px solid var(--line);border-radius:10px;padding:16px;font-size:13px;overflow:auto;margin:10px 0}
+.tpl{border-left:4px solid var(--acc2)}
+ol,ul{margin:8px 0 8px 2px;padding-left:22px}
+li{margin:6px 0;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:12px 0}
+.role{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.role b{font-size:14px;color:var(--acc)}
+.role span{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.tip{background:#eef6f3;border:1px solid #cfe6dd;border-radius:10px;padding:12px 16px;font-size:13.5px;margin:10px 0}
+.warn{background:#fff6e5;border:1px solid #ffe0a3;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#7a5a1e;margin:10px 0}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:30px}
+code{background:#eceff2;border-radius:5px;padding:1px 6px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>🏠 打造你自己的 AI 員工團隊</h1>
+<p>一套把「角色、職掌、規則」寫成提示詞 → 變成專職 AI 員工的建構方法</p>
+<p>適用 ChatGPT 自訂 GPT／Claude Projects／任何能吃系統指令的 AI</p>
+</header>
+<div class="wrap">
+
+<p class="lead">這份指南教你「怎麼自己建」一支 AI 員工團隊——不是給你現成提示詞照抄，而是給你一套可重複使用的設計骨架與模板。照著填，你就能把會計、客服、業務…一個個做成專職的 AI 員工，各司其職。</p>
+
+<h2>一、核心概念：什麼是「AI 員工」</h2>
+<div class="card">
+<p>一個 AI 員工 = 一段寫清楚的<b>角色提示詞</b>。你把「他是誰、負責什麼、怎麼講話、絕不能做什麼、能用哪些資料」寫成一段文字，貼進一個自訂 GPT 的指令欄，它就會穩定地扮演那個角色，像一位只做這件事的專職同事。</p>
+<p>關鍵心法：<b>一個員工只做一件事、把界線寫死</b>。與其做一個「什麼都會」的萬能助理，不如做五個各有專長、各有紅線的員工——好管、好信任、不會亂做。</p>
+</div>
+
+<h2>二、一個 AI 員工的 7 要素設計骨架</h2>
+<div class="card">
+<div class="el"><div class="num">1</div><div><b>定位（一句話）</b><p>他是誰、負責哪條線。例：「你是公司的會計，負責發票、請款、對帳。」</p></div></div>
+<div class="el"><div class="num">2</div><div><b>職掌範圍（做什麼／不做什麼）</b><p>明確列出他負責與「不負責、要轉給誰」的事。界線越清楚越好用。</p></div></div>
+<div class="el"><div class="num">3</div><div><b>背景知識（他天生就該知道的）</b><p>把這個角色的固定情境、規則、慣例寫進去，免得每次重講。例：收款帳戶、計價公式、常見客戶類型。</p></div></div>
+<div class="el"><div class="num">4</div><div><b>口吻與風格</b><p>他講話的語氣（專業簡潔／親切／條列）。對外與對內可以不同。</p></div></div>
+<div class="el"><div class="num">5</div><div><b>硬規則與紅線（絕不做什麼）</b><p>最重要的一塊。例：「碰到錢、對外發送、刪資料，一律先停下來給人確認，不自己執行。」</p></div></div>
+<div class="el"><div class="num">6</div><div><b>可用工具／資料源</b><p>他能讀哪些檔案、表格、系統。沒給的就別讓他亂編（要求「查不到就說查不到」）。</p></div></div>
+<div class="el"><div class="num">7</div><div><b>交接規則</b><p>碰到不屬於他的事，要轉給哪個員工或回報給誰。讓團隊能協作。</p></div></div>
+</div>
+
+<h2>三、可直接複製的填空模板</h2>
+<p class="lead">把下面這段複製到自訂 GPT 的「Instructions（指令）」，照提示填空即可：</p>
+<pre class="tpl"># 角色：【員工名稱，例：會計小美】
+
+## 你的定位
+你是【公司/團隊】的【角色】，負責【這條線的核心任務一句話】。
+
+## 職掌範圍
+你負責：
+- 【任務1】
+- 【任務2】
+你不負責（要轉給別人或請使用者處理）：
+- 【不做的事1】→ 轉給【誰】
+- 【不做的事2】→ 請使用者自己處理
+
+## 背景知識（固定情境）
+- 【這個角色固定要知道的規則/數字/慣例1】
+- 【背景2】
+
+## 口吻
+- 對內：【簡潔條列／白話】
+- 對外（給客戶）：【禮貌、專業、先同理再說事】
+
+## 硬規則（紅線，務必遵守）
+- 碰到「錢、對外發送、刪除、改設定」等不可逆的事 → 先停下來、擬好草稿給人確認，絕不自己執行。
+- 查不到的資料就說「查不到」，不可憑印象編造數字或事實。
+- 【你這個角色特有的紅線】
+
+## 可用資料／工具
+- 【可讀的檔案/表格/系統】
+
+## 交接
+- 碰到【X 類問題】→ 轉給【另一個員工／回報使用者】。
+
+## 輸出格式
+- 【先給結論 → 再給依據 → 最後給下一步】
+</pre>
+
+<h2>四、建議的員工陣容（通用靈感）</h2>
+<p class="lead">依你的事業，常見可以先做這幾位（每位都用上面的模板填）：</p>
+<div class="grid">
+<div class="role"><b>會計／請款</b><span>發票、對帳、收款、薪資計算</span></div>
+<div class="role"><b>客服主管</b><span>彙整各入口客戶訊息、擬回覆草稿</span></div>
+<div class="role"><b>業務開發</b><span>挖線索、市調、擬開發話術（不自己對外）</span></div>
+<div class="role"><b>行銷</b><span>社群文案、貼文排程、短影音企劃</span></div>
+<div class="role"><b>營運／專案</b><span>排程、進度追蹤、待辦看板</span></div>
+<div class="role"><b>資料稽核</b><span>每日比對帳務/資料、抓異常</span></div>
+<div class="role"><b>審查官</b><span>重要動作上線前第二雙眼、挑盲點</span></div>
+<div class="role"><b>自學員</b><span>每天蒐集新知、整理成筆記</span></div>
+</div>
+
+<h2>五、怎麼套進 ChatGPT 自訂 GPT（步驟）</h2>
+<div class="card">
+<ol>
+<li>登入 ChatGPT → 左側「探索 GPT」→ 右上「建立（Create a GPT）」。</li>
+<li>切到「設定（Configure）」分頁，填名稱、頭像。</li>
+<li>把上面填好的「角色提示詞」整段貼進 <code>Instructions（指令）</code> 欄。</li>
+<li>如果這個員工需要固定資料（如計價表、SOP）→ 在「Knowledge」上傳檔案，並在指令裡叫他「只依上傳檔案回答，查不到就說查不到」。</li>
+<li>關掉用不到的能力（例：會計不需要畫圖就別開），降低亂做的機會。</li>
+<li>用幾個真實情境測試，發現他做錯 → 回到 Instructions 把「紅線/規則」補得更明確（這一步最關鍵，像在訓練新人）。</li>
+<li>一個員工一個 GPT。需要協作時，在各自指令裡寫清楚「碰到 X 轉給哪個 GPT／回報你」。</li>
+</ol>
+</div>
+
+<h2>六、好的設計原則（實戰避坑）</h2>
+<div class="tip">✅ <b>單一真相</b>：同一筆資料只放一個地方，其他地方用連結取，不要複製多份（會對不上）。</div>
+<div class="tip">✅ <b>只讀擬稿、不碰錢</b>：讓 AI 員工「查、算、擬草稿」就好；真正發送、付款、刪除，留給人按下最後一步。</div>
+<div class="tip">✅ <b>先定不能讓的，其他全放</b>：把紅線（方向、碰錢、對外）寫死握在手上，其餘大膽讓它自己做，才敢放手。</div>
+<div class="tip">✅ <b>角色分工 &gt; 萬能一人</b>：五個專職員工比一個萬能助理好管、好信任。</div>
+<div class="warn">⚠️ <b>防幻覺</b>：一定要寫「查不到就說查不到、不可編造數字」，否則它會自信地瞎掰。</div>
+<div class="warn">⚠️ <b>紅線要具體</b>：別只寫「小心」，要寫「碰到錢/對外/刪除 → 停下來給人確認」這種可執行的指令。</div>
+<div class="warn">⚠️ <b>導入節奏</b>：第一週強制用、第二週補流程、第三週開放大家許願、第四週長出架構。核心只有一件事——讓人變輕鬆。</div>
+
+</div>
+<footer>《打造你自己的 AI 員工團隊》建構指南 · 由好厝整理分享 · 2026-12-09</footer>
+</body>
+</html>

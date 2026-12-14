@@ -1007,9 +1007,17 @@ function viewCenter() { const r = svg.getBoundingClientRect(); return [(r.width 
 /* ================= 復原／重做 ================= */
 const snap = () => JSON.stringify({ meta: S.meta, room: S.room, items: S.items, custom: S.custom });
 function restore(str) { const o = JSON.parse(str); Object.assign(S, o); SEL = SEL.filter(id => byId(id)); }
+const LS_KEY = 'haojing_plan_autosave';
+let _saveT = null;
+function saveLocal() {   // 自動存到瀏覽器（重整/關掉都接得回來）
+  clearTimeout(_saveT);
+  _saveT = setTimeout(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ app: 'storeplan', v: 1, meta: S.meta, room: S.room, items: S.items, custom: S.custom, set: S.set })); } catch (e) {}
+  }, 400);
+}
 function commit(fn, opt = {}) {
   const pre = snap(); fn();
-  if (snap() !== pre) { UNDO.push(pre); if (UNDO.length > 120) UNDO.shift(); REDO = []; DIRTY = true; }
+  if (snap() !== pre) { UNDO.push(pre); if (UNDO.length > 120) UNDO.shift(); REDO = []; DIRTY = true; saveLocal(); }
   refresh(opt);
 }
 function refresh(opt = {}) { render(); renderProps(); if (opt.room) renderRoom(); if (opt.lib) renderLib(); }
@@ -1978,6 +1986,7 @@ function loadProject(o) {
   SEL = []; UNDO = []; REDO = []; DIRTY = false; WP = [];
   try { reSnapOpens(); } catch (e) {}   // 載入後把門窗貼回牆上（不然會飄）
   renderRoom(); renderLib(); renderMark(); fitView(); renderProps();
+  try { saveLocal(); } catch (e) {}     // 載入即設為自動存檔基線
 }
 
 /* ================= 範例：小住宅 560 × 760 ================= */
@@ -2104,7 +2113,15 @@ if (window.self !== window.top) document.body.classList.add('embed');
 renderRoom(); renderLib(); renderMark(); renderProps();
 layout();
 // 網址後面加 #sample 會直接打開範例（做截圖、教學影片用）
-setTimeout(() => { fitView(); if (location.hash === '#sample') loadProject(sampleProject()); else openFile(true); }, 60);
+setTimeout(() => {
+  fitView();
+  if (location.hash === '#sample') { loadProject(sampleProject()); return; }
+  // 有自動存檔就接回上次編輯，否則顯示歡迎畫面
+  let saved = null;
+  try { const raw = localStorage.getItem(LS_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.room && Array.isArray(o.items)) saved = o; } } catch (e) {}
+  if (saved) { loadProject(saved); setTimeout(() => toast('⏮ 已接回你上次編輯的進度（要重來按「📂 檔案」）'), 400); }
+  else openFile(true);
+}, 60);
 </script>
 </body>
 </html>

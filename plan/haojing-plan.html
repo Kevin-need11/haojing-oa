@@ -153,6 +153,15 @@ table.list tr.cat td { font-weight: 800; color: var(--text2); background: var(--
 .bigbtn span { font-size: .74rem; color: var(--text3); }
 .bigbtn.hl { background: var(--green); border-color: var(--green); }
 .bigbtn.hl span { color: #3d4d00; }
+.plans { margin: 4px 0 14px; border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: var(--surface2); max-height: 40vh; overflow: auto; }
+.plhd { font-size: .8rem; font-weight: 700; color: var(--text3); margin: 2px 4px 8px; }
+.plrow { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
+.plopen { flex: 1; text-align: left; border: 1px solid var(--border); border-radius: 9px; background: #fff; padding: 9px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.plopen:hover { border-color: var(--green); }
+.plopen b { font-size: .9rem; color: var(--text); }
+.plopen span { font-size: .72rem; color: var(--text3); }
+.plbtn { flex: 0 0 auto; width: 40px; border: 1px solid var(--border); border-radius: 9px; background: #fff; cursor: pointer; font-size: 1rem; }
+.plbtn:hover { background: var(--surface2); }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 9px 18px; border-radius: 99px; font-size: .86rem; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 .toast b { color: var(--green); }
 #printArea { display: none; }
@@ -1007,14 +1016,31 @@ function viewCenter() { const r = svg.getBoundingClientRect(); return [(r.width 
 /* ================= 復原／重做 ================= */
 const snap = () => JSON.stringify({ meta: S.meta, room: S.room, items: S.items, custom: S.custom });
 function restore(str) { const o = JSON.parse(str); Object.assign(S, o); SEL = SEL.filter(id => byId(id)); }
-const LS_KEY = 'haojing_plan_autosave';
-let _saveT = null;
-function saveLocal() {   // 自動存到瀏覽器（重整/關掉都接得回來）
+/* ===== 多專案管理：每個案子各自獨立存（像正規繪圖軟體） ===== */
+const PLANS_KEY = 'haojing_plans', CUR_KEY = 'haojing_cur';
+let CURID = null, _saveT = null;
+function loadPlans() { try { return JSON.parse(localStorage.getItem(PLANS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function savePlans(m) { try { localStorage.setItem(PLANS_KEY, JSON.stringify(m)); } catch (e) {} }
+function projData() { return { app: 'storeplan', v: 1, meta: S.meta, room: S.room, items: S.items, custom: S.custom, set: S.set }; }
+function saveLocal() {   // 自動存進「目前這個專案」的槽
   clearTimeout(_saveT);
   _saveT = setTimeout(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ app: 'storeplan', v: 1, meta: S.meta, room: S.room, items: S.items, custom: S.custom, set: S.set })); } catch (e) {}
+    if (!CURID) return;
+    const m = loadPlans();
+    m[CURID] = { name: (m[CURID] && m[CURID].name) || S.meta.name || '未命名住宅', updatedAt: Date.now(), proj: projData() };
+    savePlans(m); try { localStorage.setItem(CUR_KEY, CURID); } catch (e) {}
   }, 400);
 }
+function newProject(proj, name) {   // 建一個新專案、設為目前、載入
+  CURID = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (name) proj.meta = Object.assign({}, proj.meta, { name });
+  const m = loadPlans(); m[CURID] = { name: name || (proj.meta && proj.meta.name) || '未命名住宅', updatedAt: Date.now(), proj }; savePlans(m);
+  try { localStorage.setItem(CUR_KEY, CURID); } catch (e) {}
+  loadProject(proj);
+}
+function openProject(id) { const m = loadPlans(); if (!m[id]) return; CURID = id; try { localStorage.setItem(CUR_KEY, id); } catch (e) {} loadProject(m[id].proj); }
+function deleteProject(id) { const m = loadPlans(); delete m[id]; savePlans(m); if (CURID === id) CURID = null; }
+function renameProject(id, name) { const m = loadPlans(); if (m[id]) { m[id].name = name; savePlans(m); } if (CURID === id) { S.meta.name = name; renderRoom(); } }
 function commit(fn, opt = {}) {
   const pre = snap(); fn();
   if (snap() !== pre) { UNDO.push(pre); if (UNDO.length > 120) UNDO.shift(); REDO = []; DIRTY = true; saveLocal(); }
@@ -1921,7 +1947,7 @@ function openExport() {
         <button class="bigbtn" data-x="json"><b>💾 下載專案檔</b><span>下次開回來繼續改</span></button>
       </div>
       <div class="fld" style="margin:0"><label>列印紙張</label><select class="inp" id="oPaper"><option value="A4">A4 橫式</option><option value="A3">A3 橫式</option></select></div>
-      <p class="hint">⚠️ 這個工具<b>不會幫你存檔</b>，關掉網頁就沒了。還想再改的話，記得下載「專案檔」。<br>存 PDF：列印視窗的「目的地」選「另存為 PDF」。</p>
+      <p class="hint">💾 你的編輯會<b>自動存進目前這個專案</b>（在這台裝置）；「下載專案檔」是給跨裝置／備份／丟給阿凱接力用。<br>存 PDF：列印視窗的「目的地」選「另存為 PDF」。</p>
     </div>
     <div class="mf"><button class="btn" data-close>關閉</button></div>`, m => {
     m.addEventListener('click', e => {
@@ -1936,6 +1962,18 @@ function openExport() {
   });
 }
 
+function plansListHtml() {
+  const m = loadPlans();
+  const ids = Object.keys(m).sort((a, b) => (m[b].updatedAt || 0) - (m[a].updatedAt || 0));
+  if (!ids.length) return '';
+  const rows = ids.map(id => {
+    const p = m[id], d = new Date(p.updatedAt || 0);
+    const when = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const cur = id === CURID ? ' · 目前在改' : '';
+    return `<div class="plrow"><button class="plopen" data-f="po" data-id="${id}"><b>${esc(p.name || '未命名')}</b><span>${when}${cur}</span></button><button class="plbtn" data-f="prn" data-id="${id}" title="改名">✎</button><button class="plbtn" data-f="pdel" data-id="${id}" title="刪除">🗑</button></div>`;
+  }).join('');
+  return `<div class="plans"><div class="plhd">📁 我的專案（點一下開啟）</div>${rows}</div>`;
+}
 function openFile(first) {
   modal(`<div class="mh">${first ? '歡迎使用<b>好厝 住宅平面配置小幫手</b>' : '📂 檔案'}</div>
     <div class="mb">
@@ -1944,29 +1982,29 @@ function openFile(first) {
         <div><i>2</i><div><b>點家具、拖拉擺好</b><p>「家具」分頁點一下就加進來，拖到位置；尺寸改成你量到的。</p></div></div>
         <div><i>3</i><div><b>輸出圖面</b><p>右上角「輸出圖面」下載 PNG 傳給設計師或工班。</p></div></div>
       </div>` : ''}
+      ${plansListHtml()}
       <div class="bigbtns">
-        <button class="bigbtn hl" data-f="case"><b>🏠 載入好厝案例</b><span>中和復興路那戶・直接接著改</span></button>
+        <button class="bigbtn hl" data-f="case"><b>🏠 載入好厝案例</b><span>中和復興路那戶・開成新專案</span></button>
         <button class="bigbtn" data-f="sample"><b>👀 看範例</b><span>一間小住宅的平面圖</span></button>
         <button class="bigbtn" data-f="new"><b>✏️ 從空白開始</b><span>直接拉線畫出你的案子</span></button>
         <button class="bigbtn" data-f="open"><b>📂 開啟專案檔</b><span>之前下載的 .json 檔</span></button>
         ${first ? '' : '<button class="bigbtn" data-f="save"><b>💾 下載專案檔</b><span>存下目前的圖，下次接著改</span></button>'}
       </div>
-      <p class="hint">🔒 你畫的圖<b>只在你的瀏覽器裡</b>，不會上傳到任何地方。關掉網頁前，要再改的話記得下載專案檔。</p>
+      <p class="hint">🔒 每個專案<b>自動存在你這台裝置的瀏覽器裡</b>，不會上傳。要跨裝置／備份／丟給阿凱接力，用「下載專案檔」。</p>
     </div>
     ${first ? '' : '<div class="mf"><button class="btn" data-close>關閉</button></div>'}`, m => {
     m.addEventListener('click', async e => {
       const b = e.target.closest('[data-f]'); if (!b) return;
       const f = b.dataset.f;
       if (f === 'save') { exportProject(); return; }
-      if (f === 'case') { m.remove(); try { const r = await fetch('haojing_case_zhonghe.json?t=' + Date.now()); loadProject(await r.json()); toast('✓ 已載入 <b>好厝案例・中和復興路</b>'); } catch (err) { toast('載入案例失敗，請檢查網路或改用「開啟專案檔」'); } return; }
-      if ((f === 'sample' || f === 'new' || f === 'open') && DIRTY && !first) {
-        m.style.display = 'none';
-        const ok = await ask('目前的圖還沒下載專案檔，換掉就找不回來了。<br>確定要繼續嗎？', '確定換掉');
-        if (!ok) { m.style.display = ''; return; }
-      }
+      // 我的專案清單：開啟 / 改名 / 刪除
+      if (f === 'po') { const id = b.dataset.id; m.remove(); openProject(id); const pm = loadPlans(); toast('✓ 已開啟 <b>' + esc((pm[id] && pm[id].name) || '專案') + '</b>'); return; }
+      if (f === 'prn') { const id = b.dataset.id; const pm = loadPlans(); const nm = prompt('改專案名稱：', (pm[id] && pm[id].name) || ''); if (nm && nm.trim()) { renameProject(id, nm.trim()); m.remove(); openFile(false); } return; }
+      if (f === 'pdel') { const id = b.dataset.id; m.style.display = 'none'; if (await ask('刪掉這個專案？刪了救不回來。', '刪除')) { deleteProject(id); m.remove(); openFile(false); } else { m.style.display = ''; } return; }
       m.remove();
-      if (f === 'sample') loadProject(sampleProject());
-      if (f === 'new') { loadProject(blankProject(600, 400)); showTab('room'); startWall(); }
+      if (f === 'case') { try { const r = await fetch('haojing_case_zhonghe.json?t=' + Date.now()); newProject(await r.json(), '好厝案例・中和復興路'); toast('✓ 已開新專案 <b>好厝案例・中和復興路</b>'); } catch (err) { toast('載入案例失敗，請檢查網路或改用「開啟專案檔」'); } return; }
+      if (f === 'sample') newProject(sampleProject(), '範例・小住宅');
+      if (f === 'new') { newProject(blankProject(600, 400), '未命名住宅 ' + new Date().toLocaleDateString('zh-TW')); showTab('room'); startWall(); }
       if (f === 'open') $('#fileIn').click();
     });
   });
@@ -1976,7 +2014,7 @@ $('#fileIn').addEventListener('change', async e => {
   try {
     const o = JSON.parse(await f.text());
     if (o.app !== 'storeplan' || !o.room || !Array.isArray(o.items)) throw new Error('格式不對');
-    loadProject(o); toast('✓ 已開啟 <b>' + esc(o.meta?.name || f.name) + '</b>');
+    newProject(o, (o.meta && o.meta.name) || f.name.replace(/\.json$/i, '')); toast('✓ 已開成新專案 <b>' + esc((o.meta && o.meta.name) || f.name) + '</b>');
   } catch (err) { toast('這個檔案不是平面圖專案檔，打不開'); }
 });
 function loadProject(o) {
@@ -2115,11 +2153,11 @@ layout();
 // 網址後面加 #sample 會直接打開範例（做截圖、教學影片用）
 setTimeout(() => {
   fitView();
-  if (location.hash === '#sample') { loadProject(sampleProject()); return; }
-  // 有自動存檔就接回上次編輯，否則顯示歡迎畫面
-  let saved = null;
-  try { const raw = localStorage.getItem(LS_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.room && Array.isArray(o.items)) saved = o; } } catch (e) {}
-  if (saved) { loadProject(saved); setTimeout(() => toast('⏮ 已接回你上次編輯的進度（要重來按「📂 檔案」）'), 400); }
+  if (location.hash === '#sample') { newProject(sampleProject(), '範例・小住宅'); return; }
+  // 接回「上次正在改的那個專案」；沒有就顯示歡迎＋專案清單
+  let cur = null; try { cur = localStorage.getItem(CUR_KEY); } catch (e) {}
+  const plans = loadPlans();
+  if (cur && plans[cur]) { CURID = cur; loadProject(plans[cur].proj); setTimeout(() => toast('⏮ 已接回專案 <b>' + esc(plans[cur].name || '') + '</b>'), 400); }
   else openFile(true);
 }, 60);
 </script>

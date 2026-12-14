@@ -16,12 +16,13 @@ body{margin:0;background:#eae4d8;font-family:sans-serif;overflow:hidden}
 #marks .m span.x{cursor:pointer;color:#b02a26;font-weight:bold}
 #marks .sum{margin-top:5px;font-size:11.5px;color:#666}
 </style></head><body>
-<div id="tip"><b>好厝 平面圖→3D 互動</b>（凱文案·中和復興路）<br>拖曳＝旋轉 · 滾輪＝縮放 · 右鍵拖曳＝平移 · 下方切視角<br>右上角可標記：點牆拆除 / 點牆加門窗</div>
+<div id="tip"><b>好厝 平面圖→3D 互動</b>（凱文案·中和復興路）<br>拖曳＝旋轉 · 滾輪＝縮放 · 右鍵拖曳＝平移 · 下方切視角<br>右上角可標記：點牆拆除 / 點牆加門窗<br>🪑 移動家具模式：點選家具可拖曳定位、下方調高度/旋轉</div>
 <div id="views">
 <button data-v="iso">3D 環繞</button><button data-v="top">俯視平面</button><button data-v="front">正面立面</button><button data-v="side">側面立面</button>
 </div>
 <div id="edit">
  <div class="row"><button data-m="demolish">🔨 標記拆牆</button><button data-m="door">🚪 加門</button><button data-m="window">🪟 加窗</button></div>
+ <div class="row"><button data-m="move">🪑 移動家具</button></div>
  <div class="row"><button id="clearMarks">清除標記</button><button id="copyMarks">複製清單</button></div>
  <div class="row"><button id="exportPlan">📐 匯出施工圖</button></div>
  <div id="marks"></div>
@@ -85,7 +86,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 
 // ---- 施工編輯：點牆拆除 / 點牆加門窗 ----
 const EBAR=document.getElementById('edit'),marksBox=document.getElementById('marks');
-function setMode(m){EDIT.mode=(EDIT.mode===m)?null:m;EBAR.querySelectorAll('button[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===EDIT.mode));clearHover();rn.domElement.style.cursor=EDIT.mode?'crosshair':'';}
+function setMode(m){EDIT.mode=(EDIT.mode===m)?null:m;EBAR.querySelectorAll('button[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===EDIT.mode));clearHover();if(EDIT.mode==='move'){buildFurn();ct.mouseButtons.LEFT=null;rn.domElement.style.cursor='grab';}else{ct.mouseButtons.LEFT=THREE.MOUSE.ROTATE;deselFurn();rn.domElement.style.cursor=EDIT.mode?'crosshair':'';}}
 EBAR.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 function groupOf(mesh){const mm=(mesh.name||'').match(/^Wall_(\d+)/);return mm?'W'+mm[1]:null;}
 function wallMeshes(){const a=[];for(const id in EDIT.walls)EDIT.walls[id].forEach(([m])=>{if(m.visible)a.push(m);});return a;}
@@ -95,12 +96,31 @@ function doHover(hit){clearHover();if(!hit||EDIT.mode!=='demolish')return;const 
 let dn=null;
 rn.domElement.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()};});
 rn.domElement.addEventListener('pointermove',e=>{if(!EDIT.mode||dn)return;doHover(pick(e));});
-rn.domElement.addEventListener('pointerup',e=>{const was=dn;dn=null;if(!EDIT.mode||!was)return;const moved=Math.hypot(e.clientX-was.x,e.clientY-was.y);if(moved>6||performance.now()-was.t>500)return;const hit=pick(e);if(!hit)return;if(EDIT.mode==='demolish')demolish(hit);else addOpening(EDIT.mode,hit);});
+rn.domElement.addEventListener('pointerup',e=>{const was=dn;dn=null;if(!EDIT.mode||!was)return;const moved=Math.hypot(e.clientX-was.x,e.clientY-was.y);if(moved>6||performance.now()-was.t>500)return;const hit=pick(e);if(!hit)return;if(EDIT.mode==='demolish')demolish(hit);else if(EDIT.mode==='door'||EDIT.mode==='window')addOpening(EDIT.mode,hit);});
 function demolish(hit){const id=groupOf(hit.object);if(!id)return;EDIT.walls[id].forEach(([m])=>m.visible=false);clearHover();EDIT.marks.push({type:'demolish',id});renderMarks();}
 function addOpening(type,hit){const b=new THREE.Box3().setFromObject(hit.object);const sx=b.max.x-b.min.x,sz=b.max.z-b.min.z,th=Math.min(sx,sz),runX=sx>=sz;const h=(type==='door')?2.1:1.2,sill=(type==='door')?0:0.9,y=EDIT.floorY+sill+h/2,w=0.9,col=(type==='door')?0x1565c0:0x00897b;const geo=runX?new THREE.BoxGeometry(w,h,th+0.12):new THREE.BoxGeometry(th+0.12,h,w);const mat=new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:0.6,emissive:col,emissiveIntensity:0.3});const mk=new THREE.Mesh(geo,mat);const cx=runX?hit.point.x:(b.min.x+b.max.x)/2,cz=runX?(b.min.z+b.max.z)/2:hit.point.z;mk.position.set(cx,y,cz);sc.add(mk);const bi=(hit.object.name||'').match(/^Wall_(\d+)/);EDIT.marks.push({type,mesh:mk,wi:bi?+bi[1]:-1,px:cx*100,py:-cz*100,dir:runX?'h':'v',ow:90});renderMarks();}
 function renderMarks(){if(!EDIT.marks.length){marksBox.style.display='none';return;}marksBox.style.display='block';const c={demolish:0,door:0,window:0};EDIT.marks.forEach(m=>c[m.type]++);let h='<h4>施工標記</h4>';EDIT.marks.forEach((m,i)=>{const lb=m.type==='demolish'?'🔨 拆除牆面':(m.type==='door'?'🚪 新增門':'🪟 新增窗');h+='<div class="m"><span>'+(i+1)+'. '+lb+'</span><span class="x" data-i="'+i+'">✕</span></div>';});h+='<div class="sum">合計：拆牆 '+c.demolish+' · 門 '+c.door+' · 窗 '+c.window+'</div>';marksBox.innerHTML=h;marksBox.querySelectorAll('.x').forEach(x=>x.onclick=()=>undoMark(+x.dataset.i));}
 function undoMark(i){const m=EDIT.marks[i];if(!m)return;if(m.type==='demolish'){EDIT.walls[m.id].forEach(([mo])=>mo.visible=true);}else if(m.mesh){sc.remove(m.mesh);m.mesh.geometry.dispose();m.mesh.material.dispose();}EDIT.marks.splice(i,1);renderMarks();}
 document.getElementById('clearMarks').onclick=()=>{while(EDIT.marks.length)undoMark(EDIT.marks.length-1);};
+// ---- 🪑 移動家具（拖曳定位＋高度/旋轉·Kevin選A·最終目標：3D裡直接擺家具、可當客戶面調） ----
+const FURN={list:[],sel:null,drag:null,plane:new THREE.Plane(),grab:new THREE.Vector3(),start:new THREE.Vector3(),hitp:new THREE.Vector3()};
+let furnHelper=null,furnPanel=null;
+function furnRootOf(o){let p=o;while(p&&p!==EDIT.root){if(/^F_/.test(p.name||''))return p;p=p.parent;}return null;}
+function buildFurn(){if(FURN.list.length||!EDIT.root)return;const seen=new Set();EDIT.root.traverse(m=>{if(!m.isMesh)return;const r=furnRootOf(m);if(r&&!seen.has(r.uuid)){seen.add(r.uuid);r.userData.o0={p:r.position.clone(),r:r.rotation.clone()};FURN.list.push(r);}});}
+function furnMeshes(){const a=[];FURN.list.forEach(r=>r.traverse(m=>{if(m.isMesh&&m.visible)a.push(m);}));return a;}
+function furnNDC(ev){const r=rn.domElement.getBoundingClientRect();ndc.x=((ev.clientX-r.left)/r.width)*2-1;ndc.y=-((ev.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ndc,cam);}
+function pickFurn(ev){furnNDC(ev);const h=ray.intersectObjects(furnMeshes(),false)[0];return h?{root:furnRootOf(h.object),point:h.point.clone()}:null;}
+function hlFurn(root){if(furnHelper){sc.remove(furnHelper);furnHelper=null;}if(root){furnHelper=new THREE.BoxHelper(root,0xff7043);if(furnHelper.material){furnHelper.material.depthTest=false;}sc.add(furnHelper);}}
+function selFurn(root){FURN.sel=root;hlFurn(root);showFurnPanel();}
+function deselFurn(){FURN.sel=null;FURN.drag=null;hlFurn(null);hideFurnPanel();}
+function nudgeY(dy){if(!FURN.sel)return;FURN.sel.position.y+=dy;if(furnHelper)furnHelper.update();}
+function rotY(da){if(!FURN.sel)return;FURN.sel.rotation.y+=da;if(furnHelper)furnHelper.update();}
+function resetFurn(){const o0=FURN.sel&&FURN.sel.userData.o0;if(!o0)return;FURN.sel.position.copy(o0.p);FURN.sel.rotation.copy(o0.r);if(furnHelper)furnHelper.update();}
+function showFurnPanel(){if(!furnPanel){furnPanel=document.createElement('div');furnPanel.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.95);padding:8px 10px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:30;font-family:inherit';furnPanel.innerHTML='<span style="font-size:13px;color:#555;margin-right:4px">選中家具</span><button data-f="up">⬆ 升高</button><button data-f="dn">⬇ 降低</button><button data-f="rl">↺ 左轉</button><button data-f="rr">↻ 右轉</button><button data-f="rs">⟲ 復位</button>';furnPanel.querySelectorAll('button').forEach(b=>{b.style.cssText='font:13px inherit;padding:7px 11px;border:0;border-radius:16px;background:#f0ece4;color:#333;cursor:pointer';b.onclick=()=>{const f=b.dataset.f;if(f==="up")nudgeY(0.05);else if(f==="dn")nudgeY(-0.05);else if(f==="rl")rotY(Math.PI/12);else if(f==="rr")rotY(-Math.PI/12);else resetFurn();};});document.body.appendChild(furnPanel);}furnPanel.style.display='flex';}
+function hideFurnPanel(){if(furnPanel)furnPanel.style.display='none';}
+rn.domElement.addEventListener('pointerdown',e=>{if(EDIT.mode!=='move'||e.button!==0)return;const f=pickFurn(e);if(f&&f.root){selFurn(f.root);FURN.drag=f.root;FURN.plane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0,1,0),f.point);FURN.grab.copy(f.point);FURN.start.copy(f.root.position);rn.domElement.style.cursor='grabbing';}else{deselFurn();}});
+rn.domElement.addEventListener('pointermove',e=>{if(EDIT.mode!=='move'||!FURN.drag)return;furnNDC(e);if(ray.ray.intersectPlane(FURN.plane,FURN.hitp)){FURN.drag.position.x=FURN.start.x+(FURN.hitp.x-FURN.grab.x);FURN.drag.position.z=FURN.start.z+(FURN.hitp.z-FURN.grab.z);if(furnHelper)furnHelper.update();}});
+window.addEventListener('pointerup',()=>{if(FURN.drag){FURN.drag=null;if(EDIT.mode==='move')rn.domElement.style.cursor='grab';}});
 document.getElementById('copyMarks').onclick=()=>{const c={demolish:0,door:0,window:0};EDIT.marks.forEach(m=>c[m.type]++);const t='好厝施工標記清單（凱文案·中和復興路）\n拆除牆面 ×'+c.demolish+'\n新增門 ×'+c.door+'\n新增窗 ×'+c.window;navigator.clipboard.writeText(t).then(()=>{const b=document.getElementById('copyMarks');b.textContent='已複製✓';setTimeout(()=>b.textContent='複製清單',1500);}).catch(()=>{});};
 
 // ---- 匯出 2D 施工平面圖：原始牆 + 修改清單 → 可下載/列印圖稿 ----

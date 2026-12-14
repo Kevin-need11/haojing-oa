@@ -170,8 +170,9 @@ table.list tr.cat td { font-weight: 800; color: var(--text2); background: var(--
   body { height: auto; min-height: 0; overflow: auto; }
   body.embed { height: auto; }
   .app { display: block; }
-  #sideL, #sideR, .toolbar .edit { display: none !important; }
-  #stage { height: 520px; }
+  #sideR { display: none !important; }
+  #sideL { max-height: 38vh; overflow: auto; border-bottom: 2px solid #d8d2c4; }
+  #stage { height: 60vh; }
   .mobilebar { display: block; background: rgba(255,170,0,.16); color: #8a5a00; font-size: .8rem; padding: 8px 14px; line-height: 1.5; }
 }
 
@@ -196,7 +197,7 @@ table.list tr.cat td { font-weight: 800; color: var(--text2); background: var(--
   </div>
 </header>
 
-<div class="mobilebar">📱 手機畫面太小不好擺家具，這裡只能<b>看圖和下載</b>。要編輯請用電腦或平板打開。</div>
+<div class="mobilebar">📱 手機也能拖家具了，<b>先用兩指放大</b>再拖比較好擺；真的要精細擺位，電腦或平板最順。</div>
 
 <div class="toolbar">
   <button class="tb edit" id="bUndo" title="復原（Ctrl/⌘ + Z）">↶ 復原</button>
@@ -1452,7 +1453,7 @@ function renderRoom() {
     const m2 = G.area / 10000, ping = m2 / 3.3058;
     box.innerHTML = `
     <div class="sec"><h3>🏠 住宅資訊 <small>會印在圖面標題</small></h3>
-      <div class="fld"><label>店名／案名</label><input class="inp" data-f="m.name" value="${esc(S.meta.name)}"></div>
+      <div class="fld"><label>案名</label><input class="inp" data-f="m.name" value="${esc(S.meta.name)}"></div>
       <div class="fld"><label>地址或備註</label><input class="inp" data-f="m.addr" value="${esc(S.meta.addr)}" placeholder="例：台中市豐原區 XX 路 1 樓"></div>
       <div class="fld"><label>繪製人</label><input class="inp" data-f="m.author" value="${esc(S.meta.author)}"></div>
     </div>
@@ -2063,7 +2064,7 @@ function layout() {
   const rp = $('#rpane');
   if (mqTab.matches) { if (rp.parentElement.id !== 'pane-prop') $('#pane-prop').appendChild(rp); rp.style.padding = '0'; }
   else { if (rp.parentElement.id !== 'sideR') $('#sideR').appendChild(rp); rp.style.padding = ''; if ($('#pane-prop').hidden === false) showTab('room'); }
-  VIEWONLY = mqMob.matches;
+  VIEWONLY = false;   // 好厝版：手機也開放編輯（小螢幕可拖家具，電腦/平板更順）
   if (VIEWONLY) { SEL = []; setMode('select'); }
   setTimeout(fitView, 30);
 }

@@ -165,15 +165,30 @@ table.list tr.cat td { font-weight: 800; color: var(--text2); background: var(--
   .tab4 { display: block; }
   header .steps { display: none; }
 }
-/* ---- 手機：只能看圖、下載 ---- */
+/* ---- 手機：magicplan 式——畫布全螢幕，工具收頂部細列，家具庫做成底部抽屜 ---- */
+#drawerBtn { display: none; }
+#drawerBk { display: none; }
 @media (max-width: 767px) {
-  body { height: auto; min-height: 0; overflow: auto; }
-  body.embed { height: auto; }
-  .app { display: block; }
+  body { height: 100vh; min-height: 0; overflow: hidden; }
+  header, .mobilebar, header .steps { display: none !important; }
+  /* 頂部細工具列：固定、可左右滑 */
+  .toolbar { position: fixed; top: 0; left: 0; right: 0; z-index: 40; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 5px; padding: 6px 8px; background: rgba(255,255,255,.96); box-shadow: 0 2px 10px rgba(0,0,0,.18); white-space: nowrap; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar > * { flex: 0 0 auto; }
+  .toolbar .grow { display: none; }
+  /* 畫布吃滿螢幕 */
+  .app { display: block; height: 100vh; }
+  #stage { position: fixed; top: 46px; left: 0; right: 0; bottom: 0; width: auto; height: auto !important; }
   #sideR { display: none !important; }
-  #sideL { max-height: 38vh; overflow: auto; border-bottom: 2px solid #d8d2c4; }
-  #stage { height: 60vh; }
-  .mobilebar { display: block; background: rgba(255,170,0,.16); color: #8a5a00; font-size: .8rem; padding: 8px 14px; line-height: 1.5; }
+  /* 家具庫＝底部抽屜（預設收起，點浮動鈕滑出） */
+  #sideL { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 72vh; height: auto; transform: translateY(105%); transition: transform .26s ease; z-index: 60; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 22px rgba(0,0,0,.28); overflow: auto; padding-bottom: 24px; }
+  body.drawer #sideL { transform: translateY(0); }
+  #drawerBk { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.28); z-index: 55; opacity: 0; pointer-events: none; transition: opacity .26s; }
+  body.drawer #drawerBk { opacity: 1; pointer-events: auto; }
+  /* 浮動開關鈕 */
+  #drawerBtn { display: block; position: fixed; right: 14px; bottom: 16px; z-index: 65; border: 0; border-radius: 26px; padding: 12px 18px; font: 600 15px/1 inherit; background: #7aa32e; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3); cursor: pointer; }
+  body.drawer #drawerBtn { background: #b02a26; }
+  body.drawer #drawerBtn::before { content: '✕ 收起 '; }
 }
 
 /* ---- 列印（存 PDF）：只印圖面 ---- */
@@ -253,6 +268,9 @@ table.list tr.cat td { font-weight: 800; color: var(--text2); background: var(--
     </div>
   </aside>
 </div>
+
+<div id="drawerBk"></div>
+<button id="drawerBtn" title="開關家具 / 工具抽屜">🧰 家具 / 工具</button>
 
 <div id="printArea"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -1461,7 +1479,7 @@ function renderRoom() {
       <button class="drawbtn" data-act="draw">✏️ 用拉線畫牆</button>
       <p class="hint" style="margin-top:7px"><b>按住滑鼠拉出一面牆，放開就畫好</b>，再從尾端接著拉下一面，拉回起點就圍起來了。<br>畫完可以<b>拖拉牆角</b>調整形狀、<b>點牆上的數字</b>改成量到的長度、拖牆中間的 <b>＋</b> 多加一個轉角。</p>
     </div>
-    <div class="sec"><h3>📐 方正的店：直接輸入長寬</h3>
+    <div class="sec"><h3>📐 方正的住宅：直接輸入長寬</h3>
       <div class="row2">
         <div class="fld"><label>總寬（左右）</label><span class="unit" data-u="cm"><input class="inp" type="number" id="qW" value="${Math.round(boundsW())}"></span></div>
         <div class="fld"><label>總深（前後）</label><span class="unit" data-u="cm"><input class="inp" type="number" id="qD" value="${Math.round(boundsD())}"></span></div>
@@ -2070,6 +2088,16 @@ function layout() {
 }
 mqTab.addEventListener('change', layout); mqMob.addEventListener('change', layout);
 new ResizeObserver(() => render()).observe($('#stage'));
+
+/* 手機家具抽屜開關（magicplan 式：畫布全螢幕、家具庫滑出） */
+(function () {
+  const db = $('#drawerBtn'), bk = $('#drawerBk'), sl = $('#sideL'), st = $('#stage');
+  const close = () => document.body.classList.remove('drawer');
+  if (db) db.addEventListener('click', () => document.body.classList.toggle('drawer'));
+  if (bk) bk.addEventListener('click', close);
+  if (st) st.addEventListener('pointerdown', close);
+  if (sl) sl.addEventListener('click', e => { if (e.target.closest('[data-act="lib"]')) setTimeout(close, 200); });
+})();
 
 /* ================= 啟動 ================= */
 if (window.self !== window.top) document.body.classList.add('embed');

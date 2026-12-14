@@ -23,6 +23,7 @@ body{margin:0;background:#eae4d8;font-family:sans-serif;overflow:hidden}
 <div id="edit">
  <div class="row"><button data-m="demolish">🔨 標記拆牆</button><button data-m="door">🚪 加門</button><button data-m="window">🪟 加窗</button></div>
  <div class="row"><button id="clearMarks">清除標記</button><button id="copyMarks">複製清單</button></div>
+ <div class="row"><button id="furnPlan">🛋️ 平面配置家具</button></div>
  <div class="row"><button id="exportPlan">📐 匯出施工圖</button></div>
  <div id="marks"></div>
 </div>
@@ -155,4 +156,30 @@ function exportPlan(){const cv=buildPlanCanvas();if(planOv)planOv.remove();planO
  cl.onclick=()=>{planOv.remove();planOv=null;};
  bar.appendChild(dl);bar.appendChild(cl);planOv.appendChild(wrap);planOv.appendChild(bar);document.body.appendChild(planOv);}
 document.getElementById('exportPlan').onclick=exportPlan;
+// ---- 🛋️ 平面配置家具（Kevin 選 B：在 2D 俯視平面上拖/轉家具·精準·3D 即時同步）----
+// 座標：PLAN cm (x,y) ↔ 3D world (x=plan_x/100, z=-plan_y/100)；家具節點名 F_*（parent=identity，node.position=世界座標）
+const FP={items:[],sel:null,drag:null,sheet:null,cv:null,SC:1,PAD:28,on:false};
+const FURN_LABEL={bed:'床',sofa:'沙發',table:'餐桌',coffee:'茶几',ch:'椅',ns:'床頭櫃',wd:'衣櫃',light:'燈',tv:'電視',sink:'洗手台',toilet:'馬桶',rug:'地毯',plant:'盆栽',p:'盆栽'};
+function furnLabel(name){const t=((name||'').match(/^F_R\d+_([a-zA-Z]+)/)||[])[1]||'';return FURN_LABEL[t]||t||'家具';}
+function fpRoots(){const seen=new Set(),out=[];if(!EDIT.root)return out;EDIT.root.traverse(m=>{if(!m.isMesh)return;let p=m;while(p&&p!==EDIT.root&&!/^F_/.test(p.name||''))p=p.parent;if(p&&/^F_/.test(p.name||'')&&!seen.has(p.uuid)){seen.add(p.uuid);out.push(p);}});return out;}
+function fpBuild(){FP.items=[];fpRoots().forEach(n=>{const b=new THREE.Box3().setFromObject(n),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());FP.items.push({node:n,offx:c.x-n.position.x,offz:c.z-n.position.z,W:Math.max(s.x*100,16),D:Math.max(s.z*100,16),pcx:c.x*100,pcy:-c.z*100,rot:n.rotation.y,label:furnLabel(n.name),o0:{p:n.position.clone(),ry:n.rotation.y}});});}
+function fpApply(it){it.node.position.x=it.pcx/100-it.offx;it.node.position.z=-it.pcy/100-it.offz;it.node.rotation.y=it.rot;}
+function fpLayout(){const P=PLAN,maxX=Math.max(...P.walls.map(w=>w[1])),maxY=Math.max(...P.walls.map(w=>w[3])),cv=FP.cv;const cw=cv.clientWidth||cv.width,ch=cv.clientHeight||cv.height;FP.PAD=22;FP.SC=Math.min((cw-FP.PAD*2)/maxX,(ch-FP.PAD*2)/maxY);FP.ox=(cw-maxX*FP.SC)/2;FP.oy=(ch-maxY*FP.SC)/2;FP.cv.width=cw;FP.cv.height=ch;}
+function fpX(cx){return FP.ox+cx*FP.SC;}function fpY(cy){return FP.oy+cy*FP.SC;}
+function fpInv(px,py){return[(px-FP.ox)/FP.SC,(py-FP.oy)/FP.SC];}   // canvas px → plan cm
+function fpDraw(){const cv=FP.cv,x=cv.getContext('2d'),P=PLAN;x.clearRect(0,0,cv.width,cv.height);x.fillStyle='#f7f3ec';x.fillRect(0,0,cv.width,cv.height);
+ const demo=new Set(EDIT.marks.filter(m=>m.type==='demolish').map(m=>parseInt(m.id.slice(1),10)));
+ P.walls.forEach((w,i)=>{if(demo.has(i))return;const[x0,x1,y0,y1]=w;x.fillStyle='#8a8070';x.fillRect(fpX(x0),fpY(y0),(x1-x0)*FP.SC,(y1-y0)*FP.SC);});
+ x.fillStyle='#fff';P.openings.forEach(o=>{const w=o.w||80,th=20,hor=(o.dir||'h')==='h',a=hor?o.cx-w/2:o.cx-th/2,b=hor?o.cy-th/2:o.cy-w/2,c=hor?w:th,d=hor?th:w;x.fillRect(fpX(a),fpY(b),c*FP.SC,d*FP.SC);});
+ x.textAlign='center';x.fillStyle='#bdae95';x.font='11px sans-serif';P.rooms.forEach(r=>{const[[x0,y0],[x1,y1]]=r.poly;x.fillText(r.name,fpX((x0+x1)/2),fpY((y0+y1)/2)+4);});
+ FP.items.forEach(it=>{const cx=fpX(it.pcx),cy=fpY(it.pcy),w=it.W*FP.SC,h=it.D*FP.SC,seld=FP.sel===it;x.save();x.translate(cx,cy);x.rotate(it.rot);x.fillStyle=seld?'rgba(176,42,38,.85)':'rgba(120,95,60,.80)';x.strokeStyle=seld?'#fff':'#5a4630';x.lineWidth=seld?2:1;x.beginPath();x.rect(-w/2,-h/2,w,h);x.fill();x.stroke();x.restore();x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText(it.label,cx,cy+4);});}
+function fpHit(px,py){const[cx,cy]=fpInv(px,py);for(let i=FP.items.length-1;i>=0;i--){const it=FP.items[i],dx=cx-it.pcx,dy=cy-it.pcy,ca=Math.cos(-it.rot),sa=Math.sin(-it.rot),lx=dx*ca-dy*sa,ly=dx*sa+dy*ca;if(Math.abs(lx)<=it.W/2+6&&Math.abs(ly)<=it.D/2+6)return it;}return null;}
+function openFurnPlan(){if(EDIT.mode)setMode(EDIT.mode);fpBuild();if(!FP.sheet){FP.sheet=document.createElement('div');FP.sheet.style.cssText='position:fixed;left:0;right:0;bottom:0;height:46vh;background:#f7f3ec;box-shadow:0 -3px 14px rgba(0,0,0,.3);z-index:40;display:flex;flex-direction:column;font-family:inherit';const bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;align-items:center;padding:7px 10px;flex-wrap:wrap;border-bottom:1px solid #e0d8c8';bar.innerHTML='<b style="font-size:13px;color:#7a5">🛋️ 平面配置家具</b><span style="font-size:11px;color:#998">拖家具＝移動 · 選中可轉/復位 · 3D即時更新</span><span style="flex:1"></span><button data-fp="rl">↺轉</button><button data-fp="rr">↻轉</button><button data-fp="rs">⟲復位</button><button data-fp="done">✓完成看3D</button>';FP.cv=document.createElement('canvas');FP.cv.style.cssText='flex:1;width:100%;touch-action:none;display:block';FP.sheet.appendChild(bar);FP.sheet.appendChild(FP.cv);document.body.appendChild(FP.sheet);
+  bar.querySelectorAll('button').forEach(b=>{b.style.cssText='font:13px inherit;padding:6px 10px;border:0;border-radius:14px;background:#e7ded0;color:#333;cursor:pointer';b.onclick=()=>{const f=b.dataset.fp;if(f==='done'){closeFurnPlan();return;}if(!FP.sel)return;if(f==='rl')FP.sel.rot+=Math.PI/12;else if(f==='rr')FP.sel.rot-=Math.PI/12;else if(f==='rs'){FP.sel.node.position.copy(FP.sel.o0.p);FP.sel.rot=FP.sel.o0.ry;const b2=new THREE.Box3().setFromObject(FP.sel.node),c2=b2.getCenter(new THREE.Vector3());FP.sel.pcx=c2.x*100;FP.sel.pcy=-c2.z*100;}fpApply(FP.sel);fpDraw();};});
+  const cv=FP.cv;cv.addEventListener('pointerdown',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),it=fpHit(e.clientX-r.left,e.clientY-r.top);FP.sel=it;if(it){const[cx,cy]=fpInv(e.clientX-r.left,e.clientY-r.top);FP.drag={it,gx:cx-it.pcx,gy:cy-it.pcy};}fpDraw();});
+  cv.addEventListener('pointermove',e=>{if(!FP.drag)return;e.preventDefault();const r=cv.getBoundingClientRect(),[cx,cy]=fpInv(e.clientX-r.left,e.clientY-r.top);FP.drag.it.pcx=cx-FP.drag.gx;FP.drag.it.pcy=cy-FP.drag.gy;fpApply(FP.drag.it);fpDraw();});
+  window.addEventListener('pointerup',()=>{FP.drag=null;});window.addEventListener('resize',()=>{if(FP.on){fpLayout();fpDraw();}});}
+ FP.sheet.style.display='flex';FP.on=true;document.getElementById('furnPlan').classList.add('on');requestAnimationFrame(()=>{fpLayout();fpDraw();});}
+function closeFurnPlan(){if(FP.sheet)FP.sheet.style.display='none';FP.on=false;FP.sel=null;FP.drag=null;document.getElementById('furnPlan').classList.remove('on');}
+document.getElementById('furnPlan').onclick=()=>{FP.on?closeFurnPlan():openFurnPlan();};
 </script></body></html>

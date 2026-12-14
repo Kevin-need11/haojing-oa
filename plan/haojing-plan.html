@@ -287,6 +287,7 @@ const CATS = {
   bath:   { name: '衛浴',       color: '#00A3B5', solid: 1 },
   store:  { name: '收納櫃體',   color: '#7A5A44', solid: 1 },
   soft:   { name: '軟裝(不擋路)', color: '#B08F00', solid: 0 },
+  part:   { name: '隔間牆',     color: '#45525A', solid: 0 },
   struct: { name: '結構',       color: '#56656E', solid: 1 },
   custom: { name: '自訂家具',   color: '#1A1A16', solid: 1 },
 };
@@ -313,6 +314,8 @@ const LIB = [
   ['store', '斗櫃', 80, 45, 'shelf'], ['store', '展示櫃', 100, 40, 'shelf'], ['store', '置物層架', 120, 45, 'shelf'],
   // 軟裝（不列入走道檢查）
   ['soft', '地毯', 200, 140, 'none'], ['soft', '盆栽', 45, 45, 'none', { round: 1 }], ['soft', '落地燈', 40, 40, 'none', { round: 1 }],
+  // 隔間牆（拖進來改長度；不列入走道檢查）
+  ['part', '隔間牆 100', 100, 10, 'none'], ['part', '隔間牆 200', 200, 10, 'none'], ['part', '隔間牆 300', 300, 10, 'none'],
   // 結構
   ['struct', '柱子', 40, 40, 'col'], ['struct', '樓梯', 100, 300, 'stair'], ['struct', '管道間', 60, 60, 'col'],
   ['struct', '地板落水頭', 20, 20, 'trench', { floor: 1 }],

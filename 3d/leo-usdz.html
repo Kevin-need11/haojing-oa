@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>土城Leo 套房 3D · magicplan 完整模型(家具含)</title>
+<style>html,body{margin:0;height:100%;background:#eceae5;font-family:system-ui,"Microsoft JhengHei",sans-serif;overflow:hidden}
+#cap{position:fixed;top:10px;left:12px;background:rgba(255,255,255,.9);border-radius:10px;padding:8px 12px;font-size:13px;color:#444;z-index:5;max-width:74%}
+#cap b{color:#b5651d}
+#ld{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:15px;color:#888;z-index:4}
+#views{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:5;flex-wrap:wrap;justify-content:center}
+#views button{background:#fff;border:1px solid #ccc;border-radius:18px;padding:8px 14px;font-size:13px;cursor:pointer}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="cap">土城Leo 套房 · <b>magicplan 完整 3D（家具全含・原廠擺位朝向）</b>（3rd Floor）<br>拖曳＝旋轉 · 滾輪＝縮放 · 右鍵拖＝平移</div>
+<div id="ld">載入中…（模型較大，約數秒）</div>
+<div id="views">
+<button onclick="setV('iso')">3D環繞</button>
+<button onclick="setV('top')">俯視平面</button>
+<button onclick="setV('front')">正面</button>
+<button onclick="setV('side')">側面</button>
+</div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0xeceae5);
+const cam=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,0.0001,100000);
+const rnd=new THREE.WebGLRenderer({antialias:true}); rnd.setSize(innerWidth,innerHeight); rnd.setPixelRatio(devicePixelRatio);
+rnd.shadowMap.enabled=true; document.body.appendChild(rnd.domElement);
+const ct=new OrbitControls(cam,rnd.domElement); ct.enableDamping=true;
+sc.add(new THREE.HemisphereLight(0xffffff,0x998877,1.3));
+const sun=new THREE.DirectionalLight(0xffffff,1.3); sun.position.set(1,2,1.3); sun.castShadow=true; sc.add(sun);
+sc.add(new THREE.DirectionalLight(0xffffff,0.5).translateX(-1));
+let center=new THREE.Vector3(), radius=5;
+new GLTFLoader().load("leo_3F.glb?v=0801",(g)=>{
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true; if(o.material)o.material.side=THREE.DoubleSide;}});
+  sc.add(g.scene);
+  const box=new THREE.Box3().setFromObject(g.scene);
+  box.getCenter(center); radius=box.getSize(new THREE.Vector3()).length()/2;
+  document.getElementById("ld").style.display="none";
+  setV('iso');
+},(p)=>{},(e)=>{document.getElementById("ld").textContent="載入失敗，請重整";});
+window.setV=(v)=>{const r=radius;let p;
+  if(v==='top') p=center.clone().add(new THREE.Vector3(0.0001,r*2.2,0));
+  else if(v==='front') p=center.clone().add(new THREE.Vector3(0,r*0.3,r*2.2));
+  else if(v==='side') p=center.clone().add(new THREE.Vector3(r*2.2,r*0.3,0));
+  else p=center.clone().add(new THREE.Vector3(r*1.4,r*1.3,r*1.4));
+  cam.position.copy(p); ct.target.copy(center); ct.update();};
+addEventListener("resize",()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();rnd.setSize(innerWidth,innerHeight);});
+(function loop(){requestAnimationFrame(loop);ct.update();rnd.render(sc,cam);})();
+</script></body></html>
